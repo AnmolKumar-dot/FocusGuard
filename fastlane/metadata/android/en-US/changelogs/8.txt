@@ -1,0 +1,1 @@
+Fixed accessibility being switched off by Android: instant warning with Turn on and App info buttons, Doze-safe checks, crash-proof service, and new Settings rows for restricted settings and battery.

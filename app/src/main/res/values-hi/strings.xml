@@ -236,7 +236,9 @@
     <string name="channel_digest">फ़ोकस डाइजेस्ट</string>
     <string name="channel_alert">चेतावनियाँ</string>
     <string name="a11y_off_title">एक्सेसिबिलिटी बंद है - ब्लॉकिंग रुकी है</string>
-    <string name="a11y_off_text">आपके फ़ोन ने FocusGuard को बंद कर दिया। दोबारा चालू करने के लिए दबाएँ, वरना शेड्यूल और सेशन कुछ ब्लॉक नहीं करेंगे।</string>
+    <string name="a11y_off_text">आपके फ़ोन या अपडेट ने FocusGuard बंद कर दिया है। दोबारा चालू करने के लिए दबाएँ। अगर स्विच धूसर है, तो App info खोलकर प्रतिबंधित सेटिंग्स की अनुमति दें।</string>
+    <string name="a11y_action_turn_on">चालू करें</string>
+    <string name="a11y_action_app_info">ऐप की जानकारी</string>
     <string name="notif_focus_left">फ़ोकस चालू · %1$s बाकी</string>
     <string name="notif_break_left">ब्रेक · %1$s बाकी</string>
     <string name="notif_scheduled_on">निर्धारित फ़ोकस चालू है</string>
@@ -275,6 +277,10 @@
     <string name="set_backup">बैकअप और रीस्टोर</string>
     <string name="perm_accessibility">एक्सेसिबिलिटी</string>
     <string name="perm_accessibility_why">ब्लॉकिंग के लिए ज़रूरी</string>
+    <string name="perm_app_info">ऐप की जानकारी (प्रतिबंधित सेटिंग्स)</string>
+    <string name="perm_app_info_why">Android 13 और नए में प्रतिबंधित सेटिंग्स की अनुमति दें</string>
+    <string name="keep_a11y_title">ब्लॉकिंग चालू रखें</string>
+    <string name="keep_a11y_sub">FocusGuard की बैटरी Unrestricted रखें ताकि Android एक्सेसिबिलिटी बंद न कर दे</string>
     <string name="perm_usage">उपयोग एक्सेस</string>
     <string name="perm_usage_why">स्क्रीन टाइम और दैनिक सीमाएँ</string>
     <string name="perm_notif_access">नोटिफ़िकेशन एक्सेस</string>

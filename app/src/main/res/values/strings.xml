@@ -237,7 +237,9 @@
     <string name="channel_digest">Focus digest</string>
     <string name="channel_alert">Warnings</string>
     <string name="a11y_off_title">Accessibility is off - blocking is paused</string>
-    <string name="a11y_off_text">Your phone switched FocusGuard off. Tap to turn it back on, otherwise schedules and sessions will not block anything.</string>
+    <string name="a11y_off_text">Your phone or an update switched FocusGuard off. Tap to turn it back on. If the switch is greyed out, open App info and allow restricted settings.</string>
+    <string name="a11y_action_turn_on">Turn on</string>
+    <string name="a11y_action_app_info">App info</string>
     <string name="notif_focus_left">Focus on · %1$s left</string>
     <string name="notif_break_left">Break · %1$s left</string>
     <string name="notif_scheduled_on">Scheduled focus is on</string>
@@ -276,6 +278,10 @@
     <string name="set_backup">Backup and restore</string>
     <string name="perm_accessibility">Accessibility</string>
     <string name="perm_accessibility_why">Needed for blocking</string>
+    <string name="perm_app_info">App info (restricted settings)</string>
+    <string name="perm_app_info_why">Allow restricted settings on Android 13 and newer</string>
+    <string name="keep_a11y_title">Keep blocking on</string>
+    <string name="keep_a11y_sub">Keep FocusGuard\'s battery Unrestricted so Android doesn\'t switch accessibility off</string>
     <string name="perm_usage">Usage access</string>
     <string name="perm_usage_why">Screen time and daily limits</string>
     <string name="perm_notif_access">Notification access</string>

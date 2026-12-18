@@ -11,8 +11,8 @@ android {
         applicationId = "com.focusguard.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 7
-        versionName = "4.0.0"
+        versionCode = 8
+        versionName = "4.0.1"
     }
 
     // Debug builds keep a fixed key (committed in the repo) so test builds install over each other.

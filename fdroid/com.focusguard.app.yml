@@ -1,0 +1,27 @@
+Categories:
+  - Productivity
+License: MIT
+AuthorName: Anmol Kumar Prasad
+AuthorEmail: devilalita39908@gmail.com
+WebSite: https://github.com/AnmolKumar-dot/FocusGuard
+SourceCode: https://github.com/AnmolKumar-dot/FocusGuard
+IssueTracker: https://github.com/AnmolKumar-dot/FocusGuard/issues
+Changelog: https://github.com/AnmolKumar-dot/FocusGuard/releases
+
+AutoName: FocusGuard
+
+RepoType: git
+Repo: https://github.com/AnmolKumar-dot/FocusGuard.git
+
+Builds:
+  - versionName: 4.0.1
+    versionCode: 8
+    commit: v4.0.1
+    subdir: app
+    gradle:
+      - yes
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^v[0-9.]+$
+CurrentVersion: 4.0.1
+CurrentVersionCode: 8

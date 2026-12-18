@@ -8,10 +8,12 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.database.ContentObserver
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 
@@ -23,6 +25,7 @@ class UsageNotificationService : Service() {
 
     private val handler = Handler(Looper.getMainLooper())
     private var wasBlocking = false
+    private var a11yObserver: ContentObserver? = null
     private val tick = object : Runnable {
         override fun run() {
             update()
@@ -51,13 +54,41 @@ class UsageNotificationService : Service() {
             return START_NOT_STICKY
         }
         handler.removeCallbacks(tick)
+        startA11yObserver()
         handler.post(tick)
         return START_STICKY
     }
 
     override fun onDestroy() {
         handler.removeCallbacks(tick)
+        try {
+            a11yObserver?.let { contentResolver.unregisterContentObserver(it) }
+        } catch (e: Exception) {
+            // ignore
+        }
+        a11yObserver = null
         super.onDestroy()
+    }
+
+    /** Watches Android's accessibility setting and warns the instant FocusGuard gets switched off. */
+    private fun startA11yObserver() {
+        if (a11yObserver != null) return
+        try {
+            val observer = object : ContentObserver(handler) {
+                override fun onChange(selfChange: Boolean) {
+                    A11yWatch.check(this@UsageNotificationService)
+                }
+            }
+            contentResolver.registerContentObserver(
+                Settings.Secure.getUriFor(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES), false, observer
+            )
+            contentResolver.registerContentObserver(
+                Settings.Secure.getUriFor("accessibility_enabled"), false, observer
+            )
+            a11yObserver = observer
+        } catch (e: Exception) {
+            // optional
+        }
     }
 
     private fun createChannels() {

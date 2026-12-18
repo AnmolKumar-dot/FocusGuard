@@ -227,6 +227,7 @@ class MainActivity : AppCompatActivity() {
                 .setTitle(R.string.a11y_first_title)
                 .setMessage(R.string.a11y_first_message)
                 .setPositiveButton(R.string.open_settings) { _, _ -> openAccessibilitySettings(this) }
+                .setNeutralButton(R.string.perm_app_info) { _, _ -> openAppDetails(this) }
                 .setNegativeButton(R.string.cancel, null)
                 .show()
             return

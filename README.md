@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-3.0.0-2F8CFF" alt="Version 3.0.0">
+  <img src="https://img.shields.io/badge/version-4.0.1-2F8CFF" alt="Version 4.0.1">
   <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white" alt="Android 8.0 and newer">
 </p>
 
@@ -150,6 +150,10 @@ Switching from the debug key to your private key changes the signature, so every
 **Publish a release**
 - Automatically: **Actions > Release APK > Run workflow**, enter a tag such as `v3.0.0`. It publishes the release with `RELEASE_NOTES.md` as the description. Leave **pre-release** unticked for an official release.
 - By hand: **Releases > Draft a new release**, create a tag, paste `RELEASE_NOTES.md`, attach the APK.
+
+**F-Droid**
+
+The F-Droid build recipe is in `fdroid/com.focusguard.app.yml`, and the store listing texts, icon and per-version changelogs are in `fastlane/metadata/android/`. To submit an update to F-Droid, fork https://gitlab.com/fdroid/fdroiddata, copy the recipe to `metadata/com.focusguard.app.yml`, and open a merge request. FocusGuard is MIT licensed, has no tracking or proprietary dependencies, and builds from source on GitHub Actions.
 
 **Fixing detection after an app update**
 The Instagram, YouTube and browser address-bar names are in the `companion object` at the bottom of `FocusAccessibilityService.kt`. The no-key search settings are at the top of `YouTubeApi.kt`.

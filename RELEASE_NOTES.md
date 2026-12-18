@@ -1,21 +1,14 @@
-# FocusGuard 4.0.0
+# FocusGuard 4.0.1
 
-New study tools. Install over your current version; your settings are kept. All of it works offline and every part can be switched off in Settings -> Study tools.
+Fixes the accessibility service being switched off by Android.
 
-## Features
-- [x] Water: daily goal (default 8 glasses = 2 L; set in glasses, ml or litres), +1 glass, undo, progress ring, weekly chart
-- [x] Water reminders: interval, wake/sleep times, stronger reminder when you are behind, +1 glass button in the notification, shown during Focus Mode
-- [x] Today dashboard: screen time (vs yesterday), focus today/week, goals %, water, streak, weekly charts for focus, screen time and water
-- [x] 2x2 home-screen widget: focus time, goals done, water
-- [x] Goals checklist: subjects with chapters/tasks, add / rename / reorder / delete, type (Concept / Practice / Revision), estimated time
-- [x] Daily lists: carry over unfinished goals or reset every morning, saved templates
-- [x] Tick a chapter: "take a break" (5 or 10 min timer with a tip; blocked apps stay blocked) or "continue" to the next chapter and start a session
-- [x] All goals done: summary and a revision plan
-- [x] Revision queue: same day, then day 1, 3, 7, 14 and 30, with a morning reminder
-- [x] End-of-day recap reminder (brain dump), time of your choice
-- [x] Study Tips tab, tip of the day, tips after chapters and sessions
-- [x] Hindi and English
+## What's fixed
+- **Accessibility turning off by itself:** FocusGuard now warns you straight away when Android or your phone maker switches the accessibility service off (after an update, restart or crash). The warning has one-tap **Turn on** and **App info** buttons, and a tap opens the right Settings screen.
+- **Keeps checking in the background:** the check now works while the phone is asleep (Doze) instead of waiting for the old repeating alarm. If the service unbinds or crashes, FocusGuard re-checks within a few seconds.
+- **Restores the lighter early-build behaviour:** removed the 4-second screen scan that ran even while idle (added in v3.0.2), moved slow daily-limit checks off the main thread, and made the screen walk iterative. These were the likely causes of Android/phone makers killing the service or turning the permission off.
+- **Fewer crashes that cause Android to disable it:** the accessibility service now catches every error, so a bad screen or app update can't take the service down.
+- **New Settings rows:** **App info (restricted settings)** for Android 13+ and **Keep blocking on** to set the battery to Unrestricted, which stops some phones from switching the service off.
 
 ## Good to know
-- Reminders use ordinary alarms, so Android may move them by a few minutes. For best results set FocusGuard's battery to Unrestricted (Settings -> Study tools -> Make reminders reliable).
-- Android 13+ asks for the notification permission once.
+- No app can switch its own accessibility service back on; Android requires you to confirm it. FocusGuard now makes that one tap and keeps warning until it is back on.
+- Swipe the warning away to quiet it for 12 hours.

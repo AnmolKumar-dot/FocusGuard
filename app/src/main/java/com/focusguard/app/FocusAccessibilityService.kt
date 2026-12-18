@@ -11,6 +11,7 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import android.widget.Toast
+import java.util.concurrent.Executors
 
 /**
  * Watches the foreground app. While blocking is on (a focus session, a scheduled window or
@@ -36,19 +37,31 @@ class FocusAccessibilityService : AccessibilityService() {
     private var badSince = 0L
     private var lastForeground = ""
     private var limitCheckAt = 0L
+    private val limitExecutor = Executors.newSingleThreadExecutor()
+    @Volatile
+    private var limitPending = false
     private val recheck = Runnable { safely { checkYouTube(prefs.effective()) } }
 
     /** Re-checks the app on screen shortly after a throttled event, so a quick tap is not missed. */
     private val trailing = Runnable { safely { evaluateCurrent() } }
 
     /**
-     * Every few seconds while blocking is due, looks at the app on screen again. This catches a
-     * schedule that starts while you are already inside a blocked app (no new window event comes).
+     * Catches a schedule starting while you are already inside a blocked app (no new window event
+     * comes). Unlike v3.0.2 it does not look at the screen every 4 seconds while idle: it only
+     * does real work when blocking, limits or pause screens are actually active, and sleeps longer
+     * otherwise. This keeps the service light so Android does not kill it or switch it off.
      */
     private val ticker = object : Runnable {
         override fun run() {
-            safely { if (prefs.isBlockingNow() || prefs.limitsEnabled) evaluateCurrent() }
-            handler.postDelayed(this, TICK_MS)
+            var active = false
+            safely {
+                val p = prefs
+                active = p.isBlockingNow() ||
+                    (p.limitsEnabled && p.limits().isNotEmpty()) ||
+                    p.pausePackages.isNotEmpty()
+                if (active) evaluateCurrent()
+            }
+            safely { handler.postDelayed(this, if (active) TICK_MS else IDLE_TICK_MS) }
         }
     }
 
@@ -78,28 +91,45 @@ class FocusAccessibilityService : AccessibilityService() {
     private inline fun safely(block: () -> Unit) {
         try {
             block()
-        } catch (e: Exception) {
-            // ignore: the next event tries again
+        } catch (t: Throwable) {
+            // Ignore everything (including Errors): a crash here makes Android switch the
+            // accessibility permission off, which is much worse than one missed event.
         }
     }
 
     override fun onServiceConnected() {
         super.onServiceConnected()
-        safely { A11yWatch.check(this) }
-        handler.removeCallbacks(ticker)
-        handler.postDelayed(ticker, TICK_MS)
+        safely {
+            A11yWatch.check(this)
+            A11yWatch.scheduleAlarm(this)
+        }
+        safely {
+            handler.removeCallbacks(ticker)
+            handler.postDelayed(ticker, TICK_MS)
+        }
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
-        handler.removeCallbacksAndMessages(null)
-        // Android or the user switched the service off: say so right away if blocking depends on it.
-        safely { A11yWatch.check(this) }
-        return super.onUnbind(intent)
+        safely { handler.removeCallbacksAndMessages(null) }
+        // Android or the user switched the service off. The settings value can lag a moment behind
+        // the unbind, so check again shortly from an alarm (that also works if this process dies).
+        safely { A11yWatch.scheduleQuickCheck(this) }
+        return try {
+            super.onUnbind(intent)
+        } catch (t: Throwable) {
+            false
+        }
     }
 
     override fun onDestroy() {
-        handler.removeCallbacksAndMessages(null)
-        super.onDestroy()
+        safely { handler.removeCallbacksAndMessages(null) }
+        safely { limitExecutor.shutdownNow() }
+        safely { A11yWatch.scheduleQuickCheck(this) }
+        try {
+            super.onDestroy()
+        } catch (t: Throwable) {
+            // ignore
+        }
     }
 
     private val dialerPackage: String by lazy {
@@ -139,15 +169,12 @@ class FocusAccessibilityService : AccessibilityService() {
         val blocking = prefs.isBlockingNow()
         val r = if (blocking) prefs.effective() else prefs
 
-        // Daily time limits apply all the time.
+        // Daily time limits apply all the time, but reading usage stats can be slow on a phone with
+        // a lot of history, so it runs off the main thread instead of risking an ANR.
         val nowMs = SystemClock.uptimeMillis()
         if (stateChange || nowMs - limitCheckAt > 5000L) {
             limitCheckAt = nowMs
-            val reason = limitReason(pkg)
-            if (reason != null) {
-                kickToBlockScreen(reason)
-                return
-            }
+            checkLimitAsync(pkg)
         }
 
         // A strict session keeps Settings closed, breaks of a Pomodoro included.
@@ -206,6 +233,33 @@ class FocusAccessibilityService : AccessibilityService() {
     }
 
     // ---- daily limits ----
+
+    private fun checkLimitAsync(pkg: String) {
+        if (limitPending) return
+        limitPending = true
+        try {
+            limitExecutor.execute {
+                var reason: String? = null
+                try {
+                    reason = limitReason(pkg)
+                } catch (t: Throwable) {
+                    reason = null
+                }
+                val found = reason
+                try {
+                    handler.post {
+                        limitPending = false
+                        if (found != null) safely { if (lastForeground == pkg) kickToBlockScreen(found) }
+                    }
+                } catch (t: Throwable) {
+                    limitPending = false
+                }
+            }
+        } catch (t: Throwable) {
+            // executor shut down during destroy
+            limitPending = false
+        }
+    }
 
     private fun limitReason(pkg: String): String? {
         if (!prefs.limitsEnabled) return null
@@ -433,17 +487,19 @@ class FocusAccessibilityService : AccessibilityService() {
 
     /** Depth-first walk over the screen's views; stops when [visit] returns true. */
     private fun walk(root: AccessibilityNodeInfo, visit: (AccessibilityNodeInfo) -> Boolean) {
+        val stack = java.util.ArrayDeque<AccessibilityNodeInfo>()
+        stack.addLast(root)
         var budget = MAX_NODES
-        fun go(node: AccessibilityNodeInfo?): Boolean {
-            if (node == null || budget <= 0) return false
+        while (stack.isNotEmpty() && budget > 0) {
+            val node = stack.removeLast()
             budget--
-            if (visit(node)) return true
-            for (i in 0 until node.childCount) {
-                if (go(node.getChild(i))) return true
+            if (visit(node)) return
+            val count = try { node.childCount } catch (t: Throwable) { 0 }
+            for (i in count - 1 downTo 0) {
+                val child = try { node.getChild(i) } catch (t: Throwable) { null }
+                if (child != null) stack.addLast(child)
             }
-            return false
         }
-        go(root)
     }
 
     companion object {
@@ -511,5 +567,6 @@ class FocusAccessibilityService : AccessibilityService() {
         private const val GRACE_MS = 1500L
         private const val MAX_NODES = 1500
         private const val TICK_MS = 4000L
+        private const val IDLE_TICK_MS = 15_000L
     }
 }
