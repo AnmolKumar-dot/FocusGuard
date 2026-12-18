@@ -107,18 +107,30 @@ def main():
     fork_id = fork["id"]
     print(f"Using fork {username}/fdroiddata (id {fork_id})")
 
+    # A fork of fdroiddata is large; the project object can exist before its repository is ready.
+    for _ in range(90):
+        info = call("GET", f"/projects/{fork_id}")
+        status = info.get("import_status")
+        if not info.get("empty_repo", False) and status in (None, "finished", "none", ""):
+            break
+        time.sleep(5)
+    else:
+        sys.exit("Fork repository did not finish importing in time; run the script again shortly.")
+
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d%H%M%S")
     branch = f"focusguard-com.focusguard.app-{stamp}"
 
     # Make sure the fork's default branch is up to date before branching.
-    ref = fork.get("default_branch") or default_branch
-    try:
-        call("POST", f"/projects/{fork_id}/repository/branches", {"branch": branch, "ref": ref})
-    except ApiError as e:
-        if e.code != 400:
+    ref = info.get("default_branch") or default_branch
+    for attempt in range(10):
+        try:
+            call("POST", f"/projects/{fork_id}/repository/branches", {"branch": branch, "ref": ref})
+            break
+        except ApiError as e:
+            if e.code == 404 and attempt < 9:
+                time.sleep(5)
+                continue
             raise
-        # Branch name collision is practically impossible, but fall back to upstream ref.
-        call("POST", f"/projects/{fork_id}/repository/branches", {"branch": branch, "ref": default_branch})
 
     file_path = urllib.parse.quote("metadata/com.focusguard.app.yml", safe="")
     call(
